@@ -5,55 +5,137 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Language Detection — Jev</title>
 <style>
+  :root {
+    --bg: #fafafa; --panel: #ffffff; --border: #e4e4e7; --text: #18181b; --muted: #71717a;
+    --subtle: #f4f4f5; --accent: #4f46e5; --accent-hover: #4338ca; --ok: #16a34a; --warn: #d97706;
+    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --panel: #18181b; --border: #27272a; --text: #fafafa; --muted: #a1a1aa;
+      --subtle: #27272a; --accent: #6366f1; --accent-hover: #818cf8;
+      --shadow: 0 1px 2px rgba(0,0,0,.3);
+    }
+  }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center;
-    font-family: system-ui, -apple-system, sans-serif;
-    background: linear-gradient(135deg, #eef2ff, #fdf2f8); color: #1f2937;
+    margin: 0; min-height: 100vh; color: var(--text); background: var(--bg);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
-  main { width: min(720px, 92vw); padding: 2rem 0; }
-  h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
-  p.sub { margin: 0 0 1.5rem; color: #6b7280; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--panel);
+  }
+  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; }
+  .logo {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-size: .9rem;
+  }
+  .badge {
+    font-size: .75rem; color: var(--muted); border: 1px solid var(--border);
+    padding: .2rem .6rem; border-radius: 999px; background: var(--panel);
+  }
+  .badge b { color: var(--text); font-weight: 600; }
+  main { width: min(760px, 92vw); margin: 0 auto; padding: 3rem 0 4rem; }
+  h1 { margin: 0; font-size: 2rem; letter-spacing: -.02em; }
+  .sub { margin: .4rem 0 1.25rem; color: var(--muted); }
+  .langs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1.75rem; }
+  .langs span {
+    font-size: .8rem; padding: .2rem .55rem; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--border);
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
   textarea {
-    width: 100%; min-height: 110px; padding: 1rem; font: inherit; font-size: 1.05rem;
-    border: 1px solid #d1d5db; border-radius: 14px; resize: vertical; background: #fff;
+    display: block; width: 100%; min-height: 130px; padding: 1.1rem 1.2rem; border: 0;
+    font: inherit; font-size: 1.05rem; color: var(--text); background: transparent; resize: vertical;
   }
-  textarea:focus { outline: 2px solid #6366f1; border-color: transparent; }
-  button {
-    margin-top: .75rem; padding: .75rem 1.5rem; font: inherit; font-weight: 600;
-    color: #fff; background: #4f46e5; border: 0; border-radius: 12px; cursor: pointer;
+  textarea:focus { outline: none; }
+  .panel:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .6rem .6rem .6rem 1.2rem; border-top: 1px solid var(--border); background: var(--subtle);
   }
-  button:hover { background: #4338ca; }
-  button:disabled { opacity: .6; cursor: wait; }
-  .hint { margin-left: .75rem; color: #9ca3af; font-size: .85rem; }
-  .cards { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.5rem; }
-  .card {
-    background: #fff; border-radius: 18px; padding: 1.25rem; min-height: 180px;
-    box-shadow: 0 6px 24px rgba(79, 70, 229, .08); display: flex; flex-direction: column;
+  .count { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  kbd {
+    font: 500 .72rem ui-monospace, monospace; padding: .1rem .35rem; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
   }
-  .card h2 { margin: 0; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; }
-  .result { flex: 1; display: grid; place-items: center; text-align: center; }
-  .flag { font-size: 3.5rem; line-height: 1; }
-  .name { font-size: 1.3rem; font-weight: 600; margin-top: .4rem; }
-  .meta { color: #9ca3af; font-size: .8rem; margin-top: .3rem; }
-  .muted { color: #9ca3af; }
-  .error { color: #dc2626; font-size: .9rem; }
+  button#go {
+    display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1.1rem;
+    font: inherit; font-weight: 600; color: #fff; background: var(--accent);
+    border: 0; border-radius: 10px; cursor: pointer; transition: background .15s;
+  }
+  button#go:hover { background: var(--accent-hover); }
+  button#go:disabled { opacity: .6; cursor: wait; }
+  button#go kbd { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.25); color: #fff; }
+  .examples { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .9rem 0 2rem; }
+  .examples small { color: var(--muted); margin-right: .2rem; }
+  .examples button {
+    font: inherit; font-size: .82rem; padding: .25rem .65rem; border-radius: 8px; cursor: pointer;
+    color: var(--text); background: var(--panel); border: 1px dashed var(--border);
+  }
+  .examples button:hover { border-style: solid; border-color: var(--accent); }
+  #result { padding: 1.5rem; min-height: 150px; display: grid; }
+  .empty { place-self: center; color: var(--muted); font-size: .9rem; }
+  .head { display: flex; align-items: center; gap: 1rem; }
+  .flag { font-size: 3.2rem; line-height: 1; }
+  .name { font-size: 1.5rem; font-weight: 650; letter-spacing: -.01em; }
+  .tags { display: flex; gap: .4rem; margin-top: .2rem; }
+  .tag {
+    font: 500 .72rem ui-monospace, monospace; padding: .1rem .45rem; border-radius: 6px;
+    background: var(--subtle); color: var(--muted);
+  }
+  .tag.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .tag.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+  @media (max-width: 560px) { .metrics { grid-template-columns: 1fr; } }
+  .metrics h3 {
+    margin: 0 0 .6rem; font-size: .72rem; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .row { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: .6rem; font-size: .85rem; }
+  .row + .row { margin-top: .45rem; }
+  .row .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 999px; background: var(--subtle); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .5s ease; }
+  .bar.ok i { background: var(--ok); } .bar.warn i { background: var(--warn); }
+  .error { color: #dc2626; font-size: .9rem; place-self: center; }
+  .loading { place-self: center; display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .9rem; }
   .spinner {
-    width: 32px; height: 32px; border: 3px solid #e5e7eb; border-top-color: #4f46e5;
-    border-radius: 50%; animation: spin .8s linear infinite;
+    width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .7s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .fade { animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
 </style>
 </head>
 <body>
+<header>
+  <div class="brand"><div class="logo">文</div>Language Detection</div>
+  <span class="badge">Powered by <b>Jev</b> · TypeSafe AI</span>
+</header>
 <main>
-  <h1>🌐 Language Detection</h1>
-  <p class="sub">Jev (TypeSafe AI) · es, en, pt, fr, it, de, ru, zh, ja, ar</p>
-  <textarea id="text" placeholder="Escribe algo… (ej. hola, merci, привет, dshfdfhiof)"></textarea>
-  <button id="go">Detectar</button><span class="hint">⌘/Ctrl + Enter</span>
-  <div class="cards">
-    <section class="card"><h2>Jev</h2><div class="result" id="jev"><span class="muted">—</span></div></section>
+  <h1>¿En qué idioma está?</h1>
+  <p class="sub">Detecta el idioma incluso en textos de una sola palabra. Devuelve <code>undefined</code> si no se puede determinar.</p>
+  <div class="langs" id="langs"></div>
+
+  <div class="panel">
+    <textarea id="text" placeholder="Escribe o pega un texto…" autofocus></textarea>
+    <div class="toolbar">
+      <span class="count" id="count">0 caracteres</span>
+      <button id="go">Detectar <kbd>⌘↵</kbd></button>
+    </div>
   </div>
+  <div class="examples" id="examples"><small>Prueba:</small></div>
+
+  <div class="panel"><div id="result"><span class="empty">El resultado aparecerá aquí</span></div></div>
 </main>
 
 <script type="module">
@@ -62,17 +144,66 @@
     fr: ["🇫🇷", "Francés"], it: ["🇮🇹", "Italiano"], de: ["🇩🇪", "Alemán"],
     ru: ["🇷🇺", "Ruso"], zh: ["🇨🇳", "Chino"], ja: ["🇯🇵", "Japonés"], ar: ["🇸🇦", "Árabe"],
   };
+  const EXAMPLES = ["hola", "thanks", "merci", "obrigado", "привет", "你好", "ありがとう", "مرحبا", "dshfdfhiof", "dank je wel"];
 
   const $ = (id) => document.getElementById(id);
+  const pct = (x) => `${Math.round((x ?? 0) * 100)}%`;
 
-  function render(el, lang, meta) {
-    const [flag, name] = LANGS[lang] ?? ["❓", "Indeterminado"];
-    el.innerHTML = `<div><div class="flag">${flag}</div><div class="name">${name}</div>
-      <div class="meta">${lang ?? "undefined"} · ${meta}</div></div>`;
+  $("langs").innerHTML = Object.values(LANGS).map(([f, n]) => `<span>${f} ${n}</span>`).join("");
+  for (const ex of EXAMPLES) {
+    const b = document.createElement("button");
+    b.textContent = ex;
+    b.onclick = () => { $("text").value = ex; updateCount(); run(); };
+    $("examples").append(b);
   }
 
-  async function detectJev(text) {
-    $("jev").innerHTML = '<div class="spinner"></div>';
+  function updateCount() {
+    const n = $("text").value.length;
+    $("count").textContent = `${n} ${n === 1 ? "carácter" : "caracteres"}`;
+  }
+
+  const bar = (label, value, cls = "") =>
+    `<div class="row"><span>${label}</span><div class="bar ${cls}"><i style="width:${pct(value)}"></i></div><span class="v">${pct(value)}</span></div>`;
+
+  function render(d, ms) {
+    const ok = !!d.lang;
+    const [flag, name] = LANGS[d.lang] ?? ["❓", "Indeterminado"];
+    const top = Object.entries(d.probabilities ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    $("result").innerHTML = `<div class="fade">
+      <div class="head">
+        <div class="flag">${flag}</div>
+        <div>
+          <div class="name">${name}</div>
+          <div class="tags">
+            <span class="tag ${ok ? "ok" : "warn"}">${d.lang ?? "undefined"}</span>
+            <span class="tag">${ms} ms</span>
+          </div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div><h3>Señales</h3>
+          ${bar("Es idioma", d.isLanguage, d.isLanguage >= 0.5 ? "ok" : "warn")}
+          ${bar("Confianza", d.confidence, d.confidence >= 0.5 ? "ok" : "warn")}
+        </div>
+        <div><h3>Top candidatos</h3>
+          ${top.map(([k, p]) => bar(`${LANGS[k][0]} ${LANGS[k][1]}`, p)).join("")}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function showError(msg) {
+    const el = document.createElement("span");
+    el.className = "error";
+    el.textContent = msg;
+    $("result").replaceChildren(el);
+  }
+
+  async function run() {
+    const text = $("text").value.trim();
+    if (!text) { $("text").focus(); return; }
+    $("go").disabled = true;
+    $("result").innerHTML = '<div class="loading"><div class="spinner"></div>Analizando…</div>';
     const t0 = performance.now();
     try {
       const res = await fetch("/api/detect", {
@@ -82,23 +213,15 @@
       });
       const d = await res.json();
       if (!res.ok) throw new Error(JSON.stringify(d.error ?? d));
-      const ms = Math.round(performance.now() - t0);
-      render($("jev"), d.lang ?? undefined,
-        `${d.choice} conf ${d.confidence?.toFixed(2)} · lang? ${d.isLanguage?.toFixed(2)} · ${ms} ms`);
+      render(d, Math.round(performance.now() - t0));
     } catch (e) {
-      $("jev").innerHTML = `<span class="error">${e.message}</span>`;
+      showError(e.message);
     }
-  }
-
-  async function run() {
-    const text = $("text").value.trim();
-    if (!text) { render($("jev"), undefined, "vacío"); return; }
-    $("go").disabled = true;
-    await detectJev(text);
     $("go").disabled = false;
   }
 
   $("go").onclick = run;
+  $("text").oninput = updateCount;
   $("text").onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run(); };
 </script>
 </body>

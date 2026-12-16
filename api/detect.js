@@ -47,6 +47,7 @@ export default async function handler(req, res) {
     lang: ok ? language.choice : null,
     choice: language.choice,
     confidence: language.confidence,
+    probabilities: language.probabilities,
     isLanguage: is_language.noul,
   });
 }
