@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Language Detection — Jev vs ELD</title>
+<title>Language Detection — Jev</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -26,8 +26,7 @@
   button:hover { background: #4338ca; }
   button:disabled { opacity: .6; cursor: wait; }
   .hint { margin-left: .75rem; color: #9ca3af; font-size: .85rem; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
-  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  .cards { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.5rem; }
   .card {
     background: #fff; border-radius: 18px; padding: 1.25rem; min-height: 180px;
     box-shadow: 0 6px 24px rgba(79, 70, 229, .08); display: flex; flex-direction: column;
@@ -49,24 +48,20 @@
 <body>
 <main>
   <h1>🌐 Language Detection</h1>
-  <p class="sub">Jev (TypeSafe AI) vs ELD · es, en, pt, fr, it, de, ru, zh, ja, ar</p>
+  <p class="sub">Jev (TypeSafe AI) · es, en, pt, fr, it, de, ru, zh, ja, ar</p>
   <textarea id="text" placeholder="Escribe algo… (ej. hola, merci, привет, dshfdfhiof)"></textarea>
   <button id="go">Detectar</button><span class="hint">⌘/Ctrl + Enter</span>
   <div class="cards">
     <section class="card"><h2>Jev</h2><div class="result" id="jev"><span class="muted">—</span></div></section>
-    <section class="card"><h2>ELD</h2><div class="result" id="eld"><span class="muted">—</span></div></section>
   </div>
 </main>
 
 <script type="module">
-  import { eld } from "https://cdn.jsdelivr.net/npm/eld@2.1.1/src/entries/static.medium.js";
-
   const LANGS = {
     es: ["🇪🇸", "Español"], en: ["🇬🇧", "Inglés"], pt: ["🇵🇹", "Portugués"],
     fr: ["🇫🇷", "Francés"], it: ["🇮🇹", "Italiano"], de: ["🇩🇪", "Alemán"],
     ru: ["🇷🇺", "Ruso"], zh: ["🇨🇳", "Chino"], ja: ["🇯🇵", "Japonés"], ar: ["🇸🇦", "Árabe"],
   };
-  eld.setLanguageSubset(Object.keys(LANGS));
 
   const $ = (id) => document.getElementById(id);
 
@@ -74,15 +69,6 @@
     const [flag, name] = LANGS[lang] ?? ["❓", "Indeterminado"];
     el.innerHTML = `<div><div class="flag">${flag}</div><div class="name">${name}</div>
       <div class="meta">${lang ?? "undefined"} · ${meta}</div></div>`;
-  }
-
-  function detectEld(text) {
-    const t0 = performance.now();
-    const r = eld.detect(text);
-    const ms = (performance.now() - t0).toFixed(1);
-    const lang = r.isReliable() && LANGS[r.language] ? r.language : undefined;
-    const score = r.getScores()[r.language];
-    render($("eld"), lang, `${r.language || "∅"} score ${score?.toFixed(2) ?? "—"} · ${ms} ms`);
   }
 
   async function detectJev(text) {
@@ -106,9 +92,8 @@
 
   async function run() {
     const text = $("text").value.trim();
-    if (!text) { render($("jev"), undefined, "vacío"); render($("eld"), undefined, "vacío"); return; }
+    if (!text) { render($("jev"), undefined, "vacío"); return; }
     $("go").disabled = true;
-    detectEld(text);
     await detectJev(text);
     $("go").disabled = false;
   }
